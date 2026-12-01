@@ -248,8 +248,23 @@ direnv allow
 
 ## Git ユーザー管理（複数マシン・複数プロファイル）
 
-`user.name`/`user.email` はマシン・用途ごとに異なるため `modules/git.nix` では管理せず、
-`~/.gitconfig.identity`（無条件 `include`、Nix管理外）から読み込む方式にしている。
+`user.name` / `user.email` / `user.signingkey` はマシン・アカウントごとに異なるため Nix では管理せず、
+`~/.config/git/identities/<名前>.gitconfig`（Nix管理外）に置く。**どのプロファイルを使うか**は
+`modules/git.nix` の `includeIf` ルール（リモート URL で判定）で決まる。
+
+| 条件（リモート URL） | プロファイル |
+|---|---|
+| 上記のどれにも当たらない（リモート無しの `git init` 直後を含む） | `personal`（フォールバック） |
+| `github.sakura.codes` 上のリモート | `work` |
+| `github.com` の owner が `y-tsuruoka74` | `personal` |
+| `github.com` の owner が `crane74` | `personal-crane74` |
+
+owner は URL の `<ホスト>/<owner>/<リポジトリ>` の部分（アカウント名または Organization 名）。
+Organization のリポジトリはアカウント名ではなく組織名が owner になるため、個別にルールが必要。
+
+- ディレクトリ配置には依存しない。ルールを足すときは `modules/git.nix` の `hostProfiles` / `accounts` に1件足し、同名のプロファイルを `git-user add` で作る。
+- 手動の切り替えは無い。プロファイルが無いマシンでは、該当ルールの `include` が黙って無視される。
+- 今どのプロファイルが効いているかは `task git:whoami`、署名できるかは `task git:sign:check`。
 
 ### 別マシンでのセットアップ
 
@@ -264,7 +279,7 @@ direnv allow
    ```bash
    git clone <this-repo> ~/Github/github.com/y-tsuruoka74/HomeManager
    ```
-3. そのマシン用の Git プロファイルを作成（下記「プロファイルの追加」参照）
+3. そのマシン用の Git プロファイルを作成（下記「プロファイルの作成・確認」参照）
 4. 初回の nix-darwin 適用
    ```bash
    nix run nix-darwin -- switch --flake .#y-tsuruoka
@@ -282,80 +297,21 @@ direnv allow
 
 2回目以降は `darwin-rebuild switch --flake .#y-tsuruoka` だけで反映できる。
 
-### プロファイルの追加
+### プロファイルの作成・確認
 
-`~/.config/git/identities/<名前>.gitconfig` に `[user]`（および任意で `[github]  login = ...`）
-セクションを持つファイルを作成する。`github.login` はプロンプト表示（後述）で使用する。
-
-```bash
-mkdir -p ~/.config/git/identities
-cat > ~/.config/git/identities/personal.gitconfig << 'EOF'
-[user]
-	name = <名前>
-	email = <メールアドレス>
-[github]
-	login = <GitHubログイン名>
-EOF
-```
-
-`git-user add` で CLI から作成・更新することもできる（未指定の項目は新規作成時に対話入力）。
-`--signingkey` には 1Password の SSH 鍵の公開鍵を指定する（コミット署名用）。
+`git-user`（`dotfiles/zsh/extra.zsh`）で `~/.config/git/identities/<名前>.gitconfig` を作成・確認する。
+名前は `modules/git.nix` の `accounts` / `hostProfiles` に書いたプロファイル名（`personal` / `work` / `personal-crane74`）を使う。
 
 ```bash
+git-user                      # 全プロファイルの内容を一覧表示
 git-user add personal --name "<名前>" --email "<メール>" \
   --signingkey "ssh-ed25519 AAAA..." --login "<GitHubログイン名>"
+git-user add work -y --signingkey "ssh-ed25519 BBBB..."   # 既存の項目だけ更新（-y で上書き確認を省略）
 ```
 
-### プロファイルの切り替え（手動）
-
-`dotfiles/zsh/extra.zsh` で定義している `git-user` 関数を使う。
-
-```bash
-git-user            # 現在のプロファイルと一覧を表示
-git-user work       # work プロファイルに切り替え
-git-user personal   # personal プロファイルに切り替え
-```
-
-内部では `~/.gitconfig.identity` を該当プロファイルへのシンボリックリンクに張り替えている。
-これは「デフォルト」のプロファイルを決めるもので、下記の自動切り替えが無い場合に使われる。
-
-### owner 単位での自動切り替え
-
-`ghq.root = ~/Github` の構成上、リポジトリは `~/Github/<host>/<owner>/<repo>` に
-配置される。Home Manager の activation 時に
-`~/.config/git/identities/*.gitconfig` のファイル名を owner 名として読み取り、
-`~/.config/git/auto-identities.gitconfig` に `includeIf` を自動生成する。
-
-`<owner>.gitconfig` が `~/Github/github.com/<owner>/` に自動的に対応するため、
-ユーザー名をNix設定へハードコードする必要はない。
-
-マシン固有の `~/.config/git/identities/<owner>.gitconfig` には `[user]` と `[github]` に加え、
-`core.sshCommand` で対応する秘密鍵を指定する。
-
-これにより、対象リポジトリでは `git-user` のデフォルト設定にかかわらず正しいユーザーで
-commit と push/fetch が行われる。新しい owner は identity ファイルを追加して
-`git-identities-sync` を実行するだけで反映できる。`darwin-rebuild switch` と `git-user` の
-実行時にも同じ同期処理が自動実行される。
-
-```gitconfig
-[core]
-  sshCommand = ssh -F /dev/null -i ~/.ssh/<秘密鍵> -o IdentitiesOnly=yes
-```
-
-`~/.ssh/config` の `IdentityFile` が別アカウントの鍵を追加しないよう、複数アカウントでは
-`-F /dev/null` を付けて identity ファイル側の鍵だけを使用する。
-
-確認:
-
-```bash
-git config github.login
-git config core.sshCommand
-cat ~/.config/git/auto-identities.gitconfig
-ssh -T -i ~/.ssh/<対応する鍵> -o IdentitiesOnly=yes git@github.com
-```
-
-`gh` CLI のログイン状態は Git の SSH 認証とは独立している。`gh` コマンドも利用する場合は、
-各アカウントを `gh auth login` で登録したうえで `gh auth switch --user <owner>` を使用する。
+- 未指定の項目は新規作成時のみ対話入力。既存プロファイルは現在値を表示して上書き確認する。
+- 他のプロファイルと `email` / `signingkey` が同じ場合は警告する（同じ公開鍵は複数の GitHub アカウントに登録できない）。
+- `--signingkey` には 1Password の SSH 鍵の公開鍵を指定する。署名の設定（`gpg.format = ssh` など）は `modules/git.nix` に共通で入っている。
 
 ## lazygitのAIコミットメッセージ生成
 
