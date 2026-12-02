@@ -14,6 +14,14 @@ let
   opencodeConfigBase = {
     "$schema" = "https://opencode.ai/config.json";
     model = "ai-engine-prod/preview/Kimi-K2.7-Code";
+    # ホワイトリスト方式: 下記以外のprovider（OpenCode Zenの無料モデル等）を無効化する。
+    # 新しいproviderを provider に足したら、ここにも追加すること。
+    enabled_providers = [
+      "ai-engine-dev"
+      "ai-engine-prod"
+      "gx10-ollama"
+      "gx10"
+    ];
     provider = {
       ai-engine-dev = {
         npm = "@ai-sdk/openai-compatible";
@@ -89,6 +97,20 @@ let
           };
           "preview/gemma-4-31B-it" = {
             name = "AI Engine Prod - preview/gemma-4-31B-it";
+            limit = {
+              context = 128000;
+              output = 5000;
+            };
+          };
+          "preview/GLM-5.3-Flash" = {
+            name = "AI Engine Prod - preview/GLM-5.3-Flash";
+            limit = {
+              context = 128000;
+              output = 5000;
+            };
+          };
+          "preview/DeepSeek-V4.1-Flash-1017" = {
+            name = "AI Engine Prod - preview/DeepSeek-V4.1-Flash-1017";
             limit = {
               context = 128000;
               output = 5000;
