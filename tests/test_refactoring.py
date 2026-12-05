@@ -23,20 +23,42 @@ class WatchdogTests(unittest.TestCase):
         _, expired = watchdog.high_cpu_samples([self.row()], state, 3600)
         self.assertEqual(expired, [self.row()])
 
-    def test_low_cpu_or_missing_process_resets_history(self):
-        for rows in ([], [self.row(cpu=5)]):
-            state, _ = watchdog.high_cpu_samples([self.row()], {}, 0)
-            state, _ = watchdog.high_cpu_samples(rows, state, 900)
-            _, expired = watchdog.high_cpu_samples([self.row()], state, 3600)
-            self.assertEqual(expired, [])
+    def test_single_low_sample_or_one_missed_run_does_not_reset(self):
+        # 1回だけ CPU が下がっても、累計は維持される
+        state = {}
+        # CPU が低かった区間(900〜1800)は累計に入らないので、4500 で 3600 に届く
+        for now, cpu in ((0, 40), (900, 40), (1800, 5), (2700, 40), (3600, 40)):
+            state, expired = watchdog.high_cpu_samples([self.row(cpu=cpu)], state, now)
+        self.assertEqual(expired, [])
+        _, expired = watchdog.high_cpu_samples([self.row()], state, 4500)
+        self.assertEqual(expired, [self.row()])
+        # 実行が1回抜けて 1800 秒空いても、step の上限までは数える
+        state = {}
+        for now in (0, 900, 2700, 3600):
+            state, expired = watchdog.high_cpu_samples([self.row()], state, now)
+        self.assertEqual(expired, [])
+        _, expired = watchdog.high_cpu_samples([self.row()], state, 4500)
+        self.assertEqual(expired, [self.row()])
 
-    def test_gap_clock_reversal_and_pid_reuse_reset_history(self):
+    def test_consecutive_low_samples_or_missing_process_reset_history(self):
         state, _ = watchdog.high_cpu_samples([self.row()], {}, 0)
-        for now, row in ((3600, self.row()), (-1, self.row()),
-                         (900, self.row(started="new process"))):
-            current, expired = watchdog.high_cpu_samples([row], state, now)
-            self.assertEqual(expired, [])
-            self.assertEqual(next(iter(current.values()))["first"], now)
+        state, _ = watchdog.high_cpu_samples([self.row()], state, 900)
+        for now in (1800, 2700):
+            state, _ = watchdog.high_cpu_samples([self.row(cpu=5)], state, now)
+        self.assertEqual(next(iter(state.values()))["high"], 0)
+        _, expired = watchdog.high_cpu_samples([self.row()], state, 3600)
+        self.assertEqual(expired, [])
+        state, _ = watchdog.high_cpu_samples([self.row()], {}, 0)
+        state, _ = watchdog.high_cpu_samples([], state, 900)
+        self.assertEqual(state, {})
+
+    def test_clock_reversal_and_pid_reuse_reset_history(self):
+        state, _ = watchdog.high_cpu_samples([self.row()], {}, 1000)
+        state, _ = watchdog.high_cpu_samples([self.row()], state, 1900)
+        current, expired = watchdog.high_cpu_samples([self.row()], state, 500)
+        self.assertEqual((expired, next(iter(current.values()))["high"]), ([], 0))
+        current, expired = watchdog.high_cpu_samples([self.row(started="new process")], state, 2800)
+        self.assertEqual((expired, next(iter(current.values()))["high"]), ([], 0))
 
     @patch.object(watchdog.os, "kill")
     @patch.object(watchdog.subprocess, "run")

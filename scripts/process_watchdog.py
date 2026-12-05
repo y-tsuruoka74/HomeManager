@@ -31,20 +31,34 @@ def processes():
     return rows
 
 
-def high_cpu_samples(rows, previous, now, duration=3600, threshold=30, max_gap=1800):
-    """Require high CPU at every observed sample for an hour; reset after gaps."""
+def high_cpu_samples(rows, previous, now, duration=3600, threshold=30, max_step=1200, max_low=2):
+    """Accumulate observed high-CPU time per process; kill once it reaches duration.
+
+    A missed run (sleep, throttling) or a single low sample must not restart the hour,
+    otherwise a hung lazygit survives for days. Each observation adds at most max_step
+    seconds, and the history is dropped only after max_low consecutive low samples.
+    A process that is gone, or whose clock moved backwards, starts over.
+    """
     current, expired = {}, []
     for row in rows:
-        if Path(row["command"]).name != "lazygit" or row["cpu"] < threshold:
+        if Path(row["command"]).name != "lazygit":
             continue
         key = f'{row["pid"]}:{row["started"]}'
         old = previous.get(key, {})
-        first = old.get("first", now)
-        last = old.get("last", now)
-        if not (0 <= now - last <= max_gap and first <= last):
-            first = now
-        current[key] = {"first": first, "last": now}
-        if now - first >= duration:
+        high, last, low = old.get("high", 0), old.get("last", now), old.get("low", 0)
+        step = 0
+        if now < last:
+            high, low = 0, 0
+        elif key in previous:
+            step = min(now - last, max_step)
+        if row["cpu"] >= threshold:
+            high, low = high + step, 0
+        else:
+            low += 1
+            if low >= max_low:
+                high, low = 0, 0
+        current[key] = {"high": high, "last": now, "low": low}
+        if high >= duration:
             expired.append(row)
     return current, expired
 
@@ -98,7 +112,7 @@ def main():
             previous = json.loads(path.read_text())
             if not isinstance(previous, dict) or not all(
                 isinstance(value, dict)
-                and all(isinstance(value.get(key), (int, float)) for key in ("first", "last"))
+                and all(isinstance(value.get(key), (int, float)) for key in ("high", "last", "low"))
                 for value in previous.values()
             ):
                 previous = {}
@@ -107,7 +121,7 @@ def main():
         state, expired = high_cpu_samples(rows, previous, now)
         save_state(path, state)
         for row in expired:
-            terminate(row, "15分ごとの観測でCPU 30%以上が60分継続")
+            terminate(row, "CPU 30%以上を累計60分観測")
     else:
         for row in rows:
             if "/bin/live-server" in row["command"] and now - row["epoch"] >= 7200:
