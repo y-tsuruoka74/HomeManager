@@ -13,9 +13,11 @@
 
     taps = [
       "stablyai/orca" # Orca (AIコーディングエージェント並列実行ADE) 用
+      "mizzy/tap" # Peitho (Markdownスライド作成ツール) 用
     ];
 
     brews = [
+      "mizzy/tap/peitho" # Markdown原稿のHTMLスライド作成ツール（nixpkgs未対応）
       "fluent-bit" # aarch64-darwin の nixpkgs ビルドが壊れているため
       "ccusage" # Claude Code トークン使用量の集計
       "schemathesis" # API テストツール（nixpkgs 未対応）

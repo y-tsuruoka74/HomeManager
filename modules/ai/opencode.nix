@@ -44,6 +44,13 @@ let
               output = 5000;
             };
           };
+          "preview/Ergo" = {
+            name = "AI Engine Dev - preview/Ergo";
+            limit = {
+              context = 128000;
+              output = 5000;
+            };
+          };
         };
       };
       ai-engine-prod = {
