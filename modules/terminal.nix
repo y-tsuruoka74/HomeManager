@@ -18,6 +18,11 @@
       source = ./../dotfiles/herdr/config.toml;
       force = true;
     };
+    # Rex: tmux/herdr/WezTerm から移行したキーバインド（Rex 本体は homebrew cask rex-app）
+    ".config/rex/init.lua" = {
+      source = ./../dotfiles/rex/init.lua;
+      force = true;
+    };
   };
 
   programs.tmux = {

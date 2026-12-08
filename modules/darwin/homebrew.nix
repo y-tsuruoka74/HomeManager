@@ -46,6 +46,7 @@
       "onedrive"
       "opencode-desktop" # OpenCode デスクトップ GUI（Developer ID 署名版）
       "raycast"
+      "rex-app" # Rex（ターミナル + マルチプレクサ。ghostty+tmux の代替、herdr 相当の状態通知あり）
       "slack"
       "stablyai/orca/orca" # 複数のコーディングエージェントを並列実行するADE
       "visual-studio-code"

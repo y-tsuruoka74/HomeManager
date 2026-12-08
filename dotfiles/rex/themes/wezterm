@@ -1,0 +1,25 @@
+# WezTerm の配色を Ghostty 形式にしたテーマ。Rex の Settings > Themes > Import Theme で読み込む。
+# 元: dotfiles/wezterm/wezterm.lua（colors.ansi / colors.brights / foreground / cursor）
+# 名前付きの色は CSS の標準値に直している（black, silver, teal, grey, red, lime, yellow, fuchsia, aqua, white）。
+background = #000000
+foreground = #c0c0c0
+cursor-color = #6eadd8
+cursor-text = #ffffff
+selection-foreground = #ff0000
+
+palette = 0=#000000
+palette = 1=#e50000
+palette = 2=#9c7af2
+palette = 3=#7dcd5d
+palette = 4=#6eadd8
+palette = 5=#d7650c
+palette = 6=#008080
+palette = 7=#c0c0c0
+palette = 8=#808080
+palette = 9=#ff0000
+palette = 10=#00ff00
+palette = 11=#ffff00
+palette = 12=#8ecae6
+palette = 13=#ff00ff
+palette = 14=#00ffff
+palette = 15=#ffffff
