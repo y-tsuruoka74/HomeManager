@@ -21,7 +21,7 @@
       "fluent-bit" # aarch64-darwin の nixpkgs ビルドが壊れているため
       "ccusage" # Claude Code トークン使用量の集計
       "schemathesis" # API テストツール（nixpkgs 未対応）
-      "terminal-notifier" # pin されている nixpkgs 版が x86_64 のみのため
+      "terminal-notifier" # watchdog が /opt/homebrew/bin のパスで呼び、通知許可もこのアプリに付与済みのため
     ];
 
     casks = [

@@ -7,10 +7,9 @@
 {
   home.packages = with pkgs; [
     # プログラム言語
-    go_1_25
+    go # nixpkgs の既定バージョン（EOL で消える go_1_XX 固定を避ける）
 
     # 基本的なツール
-    htop
     jq
     bat
     curl
@@ -57,8 +56,7 @@
     kubernetes-helm # helm
     kind # Kubernetes in Docker
     kubectl
-    terraform
-    # kdash        # ハッシュ不一致のため一時無効化（flake update 後に復活）
+    opentofu # Terraform 互換の OSS フォーク（`tofu`）。terraform は unfree でキャッシュが無いため不採用
 
     # データベース
     mariadb-connector-c # MySQL/MariaDB クライアントライブラリ
@@ -68,14 +66,10 @@
     luarocks # Lua パッケージマネージャ
 
     # Git 関連
-    ghq # リポジトリ管理
-    gwq # Git worktree 管理（fuzzy finder 付き）
-    # gh (GitHub CLI) 本体は modules/git.nix の programs.gh.enable が導入する
-    gh-dash # GitHub CLI拡張: PR/Issueをターミナルでダッシュボード表示
+    # ghq・lazygit・gh-dash は modules/git.nix、gh は programs.gh、gwq は modules/apps.nix が導入する
     gh-poi # GitHub CLI拡張: マージ済み/削除済みのローカルブランチを安全に一括削除
     gh-notify # GitHub CLI拡張: GitHub通知をターミナルで確認
     gh-stack # GitHub CLI拡張: スタックPR（パブリックプレビュー）のローカル再ベース・作成を自動化
-    lazygit # Git ターミナル UI
     lazydocker # Docker ターミナル UI
 
     # その他 CLI ツール

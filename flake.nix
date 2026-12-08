@@ -15,6 +15,29 @@
       url = "github:nix-community/nix-index-database";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # Claude Code のプラグイン・スキル（modules/ai/claude.nix で配置）。
+    # `nix flake update <名前>` で個別に更新できる。
+    superpowers = {
+      url = "github:obra/superpowers/v5.0.6"; # リリースタグで固定。更新時はタグを書き換える
+      flake = false;
+    };
+    claude-plugins-official = {
+      url = "github:anthropics/claude-plugins-official";
+      flake = false;
+    };
+    knowledge-work-plugins = {
+      url = "github:anthropics/knowledge-work-plugins";
+      flake = false;
+    };
+    archify = {
+      url = "github:tt-a1i/archify";
+      flake = false;
+    };
+    humanlayer-skills = {
+      url = "github:humanlayer/skills";
+      flake = false;
+    };
   };
 
   outputs =

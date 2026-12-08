@@ -1,28 +1,15 @@
-{ pkgs, config, ... }:
+{
+  pkgs,
+  config,
+  inputs,
+  ...
+}:
 
 let
-  superpowersSrc = pkgs.fetchFromGitHub {
-    owner = "obra";
-    repo = "superpowers";
-    rev = "v5.0.6";
-    hash = "sha256-r/Z+UxSFQIx99HnSPoU/toWMddXDcnLsbFXpQfLfj1k=";
-  };
-
-  # Claude Code 公式プラグインマーケットプレイス
-  claudePluginsOfficialSrc = pkgs.fetchFromGitHub {
-    owner = "anthropics";
-    repo = "claude-plugins-official";
-    rev = "e3e378cbbb205673a5d7254ded32679cafa6179d";
-    hash = "sha256-04vjOPpnieiLri1muM+h1/GHxne6XrPjP0lp62nxNY4=";
-  };
-
-  # knowledge-work-plugins マーケットプレイス（engineering プラグイン等）
-  knowledgeWorkPluginsSrc = pkgs.fetchFromGitHub {
-    owner = "anthropics";
-    repo = "knowledge-work-plugins";
-    rev = "82aae7825cdb807c2d413a42e4ca1ed7d4858fc9";
-    hash = "sha256-nxxe3iytbLkblxma8KahrqXA+vKyfo2gdQRKcbnC5qA=";
-  };
+  # ソースは flake.nix の inputs で固定している（`nix flake update <名前>` で更新）
+  superpowersSrc = inputs.superpowers;
+  claudePluginsOfficialSrc = inputs.claude-plugins-official; # Claude Code 公式プラグインマーケットプレイス
+  knowledgeWorkPluginsSrc = inputs.knowledge-work-plugins; # engineering プラグイン等のマーケットプレイス
 
   claudeDir = "${config.home.homeDirectory}/.claude";
 
@@ -34,20 +21,10 @@ let
 
   # archify スキル（コードベースを解析してアーキテクチャ/ワークフロー/シーケンス図等を生成。
   # ランタイム依存のない Node.js 製レンダラーのため npm install 不要）
-  archifySrc = pkgs.fetchFromGitHub {
-    owner = "tt-a1i";
-    repo = "archify";
-    rev = "5de7275fe87a66a19d52a4d9b0b3a4f2a5a90115";
-    hash = "sha256-eTqSDb2Vw9a+XxTbjoDzhzRicwkpAcx0N8tBAEwVH1Y=";
-  };
+  archifySrc = inputs.archify;
 
   # show-me スキル（HumanLayer製。説明を疑似コード/コールツリー/Mermaid等の軽量な図で返す）
-  humanlayerSkillsSrc = pkgs.fetchFromGitHub {
-    owner = "humanlayer";
-    repo = "skills";
-    rev = "653b6411c1f70c275a18e37673b042ff99f67ceb";
-    hash = "sha256-W3dFEdIi4sz4CAZvaj1xjtN7xTRebF/WHOTQYCIe2Xo=";
-  };
+  humanlayerSkillsSrc = inputs.humanlayer-skills;
 in
 {
   home.packages = [ pkgs.claude-code ];

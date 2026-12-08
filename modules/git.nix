@@ -62,8 +62,8 @@ in
 {
   home.packages = [
     pkgs.ghq
-    pkgs.gh
     pkgs.lazygit
+    pkgs.gh-dash # PR/Issue をターミナルでダッシュボード表示（設定は下の home.file）
   ];
   programs.git = {
     enable = true;

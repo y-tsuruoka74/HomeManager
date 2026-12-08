@@ -18,6 +18,19 @@ standalone インストーラー・npm・Homebrew での Codex CLI の追加イ�
 
 CLI の起動は Home Manager のラッパーを経由し、ステータスラインと hooks の設定を適用します。
 
+## Claude Code のプラグイン・スキルの更新
+
+superpowers・公式プラグインマーケットプレイス・knowledge-work-plugins・archify・humanlayer/skills は
+`flake.nix` の inputs（`flake = false`）で固定し、`modules/ai/claude.nix` から配置している。
+
+```bash
+nix flake update                      # 他の入力とまとめて更新
+nix flake update archify              # 個別に更新
+```
+
+superpowers だけはリリースタグ（`github:obra/superpowers/v5.0.6`）で固定しているため、
+更新時は `flake.nix` のタグを書き換えてから `nix flake update superpowers` を実行する。
+
 ## lazygitのAIコミットメッセージ生成
 
 files画面で `Ctrl-y` を押すと、ステージ済みの差分から日本語のConventional Commits形式の

@@ -29,6 +29,13 @@
         compinit
       fi
 
+      # slide リポジトリの task 変数補完（DECK= / STYLE= / WITH=）。
+      # extra.zsh の _task_home_manager から呼ぶため、extra.zsh より前に読み込む。
+      # リポジトリが無いマシンでは読み込まない。
+      if [[ -f ~/Github/github.sakura.codes/y-tsuruoka/slide/scripts/task-completion.zsh ]]; then
+        source ~/Github/github.sakura.codes/y-tsuruoka/slide/scripts/task-completion.zsh
+      fi
+
       # dotfiles/zsh の設定を読み込み
       source ${./../dotfiles/zsh/prompt.zsh}
       source ${./../dotfiles/zsh/extra.zsh}
