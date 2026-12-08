@@ -9,24 +9,16 @@ CLI パッケージ、dotfiles、Homebrew、macOS システム設定をすべて
 
 ## 重要コマンド
 
-### 設定の適用
+適用・検証は `Taskfile.yml` のタスクを使う。構成名は `work`（デフォルト）と `personal`。
+適用系（`task darwin` / `task home` / `task nh:*` / switch）はエージェントから実行せず、ユーザーに案内する。
 
 ```bash
-# nix-darwin + Home Manager 設定を一括適用
-darwin-rebuild switch --flake .#y-tsuruoka
-```
-
-### 設定の確認（ドライラン）
-
-```bash
-darwin-rebuild build --flake .#y-tsuruoka
-```
-
-### Flake ロックの更新
-
-```bash
-nix flake update
-darwin-rebuild switch --flake .#y-tsuruoka
+task check                     # 整形・静的解析・回帰テスト・両構成のビルド（適用しない）
+task lint                      # 整形チェック・statix・deadnix・zsh 構文
+task build:darwin PROFILE=work # 単一構成のビルド（適用しない）
+task update                    # flake.lock の更新
+task darwin PROFILE=work       # 適用（sudo 必要。ユーザーが実行）
+task home PROFILE=work         # Home Manager のみ適用（ユーザーが実行）
 ```
 
 ### トラブルシューティング
@@ -38,39 +30,15 @@ cat ~/.local/state/home-manager/home-manager.log
 
 ## プロジェクト構造
 
-```
-.
-├── flake.nix            # Nix Flake 設定（nix-darwin + home-manager）
-├── home.nix             # Home Manager メイン設定
-├── modules/             # モジュール
-│   ├── darwin.nix       # darwin/ の読み込み
-│   ├── darwin/          # system.nix / homebrew.nix / services.nix
-│   ├── packages.nix     # パッケージ管理
-│   ├── zsh.nix          # zsh 設定（starship, fzf, zoxide, direnv 統合）
-│   ├── git.nix          # Git・lazygit 設定
-│   ├── editor.nix       # Neovim プログラム設定
-│   ├── terminal.nix     # tmux, zellij, wezterm, herdr dotfiles
-│   ├── ai/              # AI ツール別設定（claude/codex/copilot/opencode）
-│   └── apps.nix         # hammerspoon, gwq dotfiles
-├── dotfiles/            # 生の dotfiles
-│   ├── zsh/
-│   │   ├── extra.zsh    # エイリアス・関数・環境変数
-│   │   └── prompt.zsh   # プロンプト設定
-│   ├── nvim/
-│   │   ├── init.lua
-│   │   └── lua/
-│   ├── wezterm/
-│   │   └── wezterm.lua
-│   ├── hammerspoon/
-│   │   └── init.lua     # Hammerspoon macOS 自動化
-│   ├── gwq/
-│   │   └── config.toml  # gwq リポジトリ管理設定
-│   ├── claude/, codex/, copilot/, opencode/  # AI ツール別設定・herdr/tokiweave連携フック
-│   └── nix/
-│       └── devshell.nix
-├── AGENTS.md            # このファイル
-└── README.md            # プロジェクト説明
-```
+ディレクトリ構成の詳細は docs/structure.md を正とする（二重管理しない）。要点:
+
+- `flake.nix`: `darwinConfigurations` / `homeConfigurations` に `work` / `personal`（と共通のみの `y-tsuruoka`）を定義
+- `machine.nix`: ユーザー名・ホーム・アーキテクチャ
+- `home.nix`: Home Manager の共通設定と imports
+- `hosts/`: 構成ごとの差分（`work.nix` / `personal.nix` は nix-darwin、`home-*.nix` は Home Manager）
+- `modules/`: 機能別モジュール。`modules/darwin/` は nix-darwin、それ以外は Home Manager
+- `dotfiles/`: 生の設定ファイル（`modules/` から参照）
+- `scripts/` + `tests/`: launchd の監視処理・設定マージと、その回帰テスト
 
 ## コード規約
 
@@ -83,9 +51,10 @@ cat ~/.local/state/home-manager/home-manager.log
 ### モジュール構成
 
 - **home.nix**: 基本設定と imports のみ
-- **modules/darwin.nix**: darwin/ 配下のシステム・Homebrew・サービス設定を読み込む
+- **modules/darwin/default.nix**: darwin/ 配下のシステム・Homebrew・サービス設定を読み込む
 - **machine.nix**: ユーザー名・ホーム・アーキテクチャの共通定義
-- **scripts/**: 監視処理・設定マージ。判断処理は tests/ で検証
+- **scripts/**: nix-darwin/Home Manager から呼ばれる処理（監視・設定マージ）。判断処理は tests/ で検証
+- ツール本体から呼ばれるフックやスクリプト（Claude のフック、lazygit のスクリプト等）は `dotfiles/<tool>/` に置く
 - 設定を持つパッケージは対応モジュールに置き、packages.nix は汎用CLIのみ
 - 検証は `task check`（整形・静的解析・回帰テスト・両構成のビルド）
 - **modules/**: 設定を機能別に分割
@@ -165,32 +134,32 @@ imports = [
 git add modules/<app>.nix dotfiles/<app>/
 ```
 
-5. 設定を適用:
-
-```bash
-darwin-rebuild switch --flake .#y-tsuruoka
-```
+5. `task check` で検証し、適用はユーザーが `task darwin` / `task home` で行う
 
 ## 変更の適用手順
 
 1. `modules/`, `dotfiles/`, `home.nix`, `flake.nix` のいずれかを変更
 2. 新規ファイルは Git に追加: `git add <file>`
-3. 設定を適用: `darwin-rebuild switch --flake .#y-tsuruoka`
+3. `task check` で検証（適用はユーザーが `task darwin` / `task home` で行う）
 4. 動作を確認してコミット
 
 ## 一般的なエラーと解決策
 
 ### "Path is not tracked by Git"
 
-新しいファイルを `git add` する前に `darwin-rebuild switch` を実行した場合。先に追加が必要。
+新しいファイルを `git add` する前にビルド・適用した場合。先に追加が必要。
 
 ### 設定が反映されない
 
-- `home.username` が `y-tsuruoka` か確認
-- `flake.nix` の `homeConfigurations."y-tsuruoka"` と一致しているか確認
-- `nixpkgs.hostPlatform` が `aarch64-darwin` か確認
+- `machine.nix` のユーザー名・アーキテクチャが実機と一致しているか確認
+- 適用した構成名（`work` / `personal`）が意図どおりか確認
 - `home.nix` の `imports` にモジュールが追加されているか確認
 - ログ確認: `cat ~/.local/state/home-manager/home-manager.log`
+
+## ドキュメントの置き場所
+
+- README.md は概要・セットアップ・基本操作・ドキュメント一覧だけを簡潔に書く
+- 運用手順・設計メモ・ツール固有の説明は `docs/` 配下の該当ファイルに書き、新しい話題なら README の「ドキュメント」表に1行追加する
 
 ## 関連リソース
 

@@ -7,12 +7,12 @@ tasks:
   fmt:
     desc: Nix ファイルを整形する
     cmds:
-      - nixfmt flake.nix machine.nix home.nix hosts/*.nix modules/*.nix modules/ai/*.nix modules/darwin/*.nix
+      - nixfmt $(git ls-files '*.nix' ':!:dotfiles/')
 
   lint:
     desc: Nix の整形・静的解析と zsh の構文を確認する
     cmds:
-      - nixfmt --check flake.nix machine.nix home.nix hosts/*.nix modules/*.nix modules/ai/*.nix modules/darwin/*.nix
+      - nixfmt --check $(git ls-files '*.nix' ':!:dotfiles/')
       - statix check .
       - deadnix --fail --no-lambda-pattern-names .
       - zsh -n dotfiles/zsh/extra.zsh
@@ -73,8 +73,6 @@ tasks:
       - task: lint
       - task: test
       - nix flake check
-      - task: build:home
-      - task: build:darwin
       - nix build --no-link '.#darwinConfigurations.work.system' '.#darwinConfigurations.personal.system'
       - nix build --no-link '.#homeConfigurations.work.activationPackage' '.#homeConfigurations.personal.activationPackage'
 

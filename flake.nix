@@ -34,7 +34,7 @@
           inherit system;
           specialArgs = { inherit self inputs machine; };
           modules = [
-            ./modules/darwin.nix
+            ./modules/darwin
             home-manager.darwinModules.home-manager
             {
               home-manager.useGlobalPkgs = true;
@@ -68,7 +68,7 @@
       };
 
       # home.nix 配下（packages.nix, ai/ 等）のみを sudo なしで適用するための単体構成。
-      # Homebrew/launchd watchdog/システム設定など darwin.nix 側の変更は
+      # Homebrew/launchd watchdog/システム設定など modules/darwin/ 側の変更は
       # 引き続き `sudo darwin-rebuild switch` が必要。
       homeConfigurations = {
         ${machine.username} = mkHome [ ];
