@@ -81,6 +81,18 @@ in
       gpg.format = "ssh";
       gpg.ssh.program = "/Applications/1Password.app/Contents/MacOS/op-ssh-sign";
       commit.gpgsign = true;
+
+      # 全リポジトリ共通の pre-commit: ステージ済みの変更に秘密情報が無いか確認する。
+      # git の config-based hooks（hook.<名前>.*。git 2.56 で動作確認）を使う。
+      # core.hooksPath を書き換えないので、各リポジトリのフック（.git/hooks、husky、
+      # lefthook 等）も従来どおり実行される（こちらが先、リポジトリ側が後）。
+      # 問題なしなら何も表示せず、検出時は場所とルールを値を伏せて表示する。
+      # リポジトリ単位で止めるには `git config hook.betterleaks.enabled false`、
+      # 一度だけなら `git commit --no-verify`。詳細は docs/tools.md。
+      hook.betterleaks = {
+        event = "pre-commit";
+        command = "${pkgs.betterleaks}/bin/betterleaks git --staged --no-banner --redact --log-level warn --verbose";
+      };
     };
     includes =
       # フォールバック（常に読み込む。条件付きのルールが後から上書きする）

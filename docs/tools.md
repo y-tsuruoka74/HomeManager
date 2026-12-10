@@ -31,6 +31,26 @@ nix flake update archify              # 個別に更新
 superpowers だけはリリースタグ（`github:obra/superpowers/v5.0.6`）で固定しているため、
 更新時は `flake.nix` のタグを書き換えてから `nix flake update superpowers` を実行する。
 
+## コミット前の秘密情報チェック（betterleaks）
+
+全リポジトリ共通で、コミットのたびにステージ済みの変更を `betterleaks` で検査する。
+問題がなければ何も表示されず、検出した場合は場所とルール名を値を伏せて表示し、コミットを止める。
+
+設定は `modules/git.nix` の `hook.betterleaks`（git の config-based hooks）。
+`core.hooksPath` は使わないため、各リポジトリのフック（`.git/hooks`、husky、lefthook 等）も
+従来どおり実行される（betterleaks が先、リポジトリ側が後）。
+
+```bash
+git hook list pre-commit                     # このリポジトリで動く pre-commit を確認
+git commit --no-verify                       # 一度だけスキップ（誤検知の場合など）
+git config hook.betterleaks.enabled false    # このリポジトリだけ無効化
+```
+
+誤検知を恒久的に除外するには、リポジトリ直下の `.gitleaksignore` に検出結果のフィンガープリントを書く。
+
+Nix の git（2.56）と macOS 標準の `/usr/bin/git`（2.54）の両方で動作を確認済み。
+config-based hooks に対応していない古い git からのコミットでは実行されない。
+
 ## lazygitのAIコミットメッセージ生成
 
 files画面で `Ctrl-y` を押すと、ステージ済みの差分から日本語のConventional Commits形式の
