@@ -10,13 +10,15 @@ tasks:
       - nixfmt $(git ls-files '*.nix' ':!:dotfiles/')
 
   lint:
-    desc: Nix の整形・静的解析と zsh の構文を確認する
+    desc: Nix の整形・静的解析、zsh の構文、秘密情報の混入を確認する
     cmds:
       - nixfmt --check $(git ls-files '*.nix' ':!:dotfiles/')
       - statix check .
       - deadnix --fail --no-lambda-pattern-names .
       - zsh -n dotfiles/zsh/extra.zsh
       - zsh -n dotfiles/zsh/prompt.zsh
+      # public リポジトリのため、全コミット履歴に秘密情報が無いことを確認する
+      - betterleaks git . --no-banner --redact
 
   test:
     desc: 設定マージと監視判定の回帰テスト（jq と python3 が必要）

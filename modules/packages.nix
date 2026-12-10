@@ -51,6 +51,7 @@
     markdownlint-cli2 # Markdown linter/formatter
     marp-cli # Markdown からスライド生成
     ansible # 構成管理ツール
+    betterleaks # Git 履歴・ファイルの秘密情報スキャナー（gitleaks の後継、互換あり）
 
     # Kubernetes / インフラツール
     kubernetes-helm # helm

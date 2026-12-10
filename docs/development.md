@@ -5,7 +5,7 @@
 新規ファイルを `git add` してから、`task check` で整形・静的解析・回帰テスト・両構成のビルドを実行します。
 検証は設定を適用しません。個別には `task fmt`、`task lint`、`task test`、
 `task build:home`、`task build:darwin` を使えます。
-必要なツールは既存構成に含む `go-task`、`nixfmt`、`statix`、`python3`、`jq`、`zsh` です。
+必要なツールは既存構成に含む `go-task`、`nixfmt`、`statix`、`deadnix`、`betterleaks`、`python3`、`jq`、`zsh` です。
 statixの `repeated_keys` は、用途ごとにドット区切りのオプションを記述する規約に合わせて無効にしています。
 
 ## モジュールの拡張

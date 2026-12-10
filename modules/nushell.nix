@@ -13,6 +13,7 @@
 
     environmentVariables = {
       EDITOR = "nvim";
+      STARSHIP_IN_NU = "1"; # starship のシェル表示用（modules/zsh.nix 参照）
     };
 
     shellAliases = {
@@ -28,6 +29,9 @@
     };
 
     extraConfig = ''
+      # zsh から起動した場合に引き継いだ zsh 側のシェル表示用変数を消す
+      hide-env --ignore-errors STARSHIP_IN_ZSH
+
       # ghq + fzf でリポジトリへcd（zshのpeco-src相当）
       def --env gcd [] {
         let dir = (ghq list -p | fzf)

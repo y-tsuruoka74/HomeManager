@@ -23,6 +23,10 @@
     syntaxHighlighting.enable = true;
     history.size = 10000;
     initContent = ''
+      # starship のシェル表示用（nu から起動した場合に引き継いだ nu 側の変数は消す）
+      export STARSHIP_IN_ZSH=1
+      unset STARSHIP_IN_NU
+
       # 補完キャッシュが古い場合は再生成
       if [[ -f ~/.zcompdump && ~/.zcompdump -ot ${config.home.profileDirectory} ]]; then
         rm -f ~/.zcompdump
@@ -62,18 +66,19 @@
   };
 
   # Starship プロンプトの設定
-  # パワーライン風に区間を背景色でつなぐ配色。custom.shell_zsh/shell_nu は
-  # starship標準の[shell]モジュールがシェルごとに色を変えられないため、
-  # STARSHIP_SHELL を条件に片方だけ表示する代替実装。
-  # 注意: whenフィールドはSTARSHIP_SHELLの値に応じて評価シェルが変わる
-  # （zsh起動時はPOSIX sh、nu起動時はNushell自身）ため、判定式の構文が異なる。
+  # パワーライン風に区間を背景色でつなぐ配色。
+  # シェル表示は starship 標準の [shell] モジュールがシェルごとに色を変えられないため、
+  # 各シェルが自分用の環境変数（STARSHIP_IN_ZSH / STARSHIP_IN_NU）を立て、
+  # env_var モジュールで片方だけ表示する。custom モジュールの when と違い
+  # プロンプトごとにプロセスを起動しないので、負荷が高いときもタイムアウトしない。
+  # 変数の設定は zsh が下の initContent、nu が modules/nushell.nix。
   programs.starship = {
     enable = true;
     settings = {
       add_newline = true;
       command_timeout = 1000;
       palette = "mine";
-      format = "\${custom.shell_zsh}\${custom.shell_nu}$directory$git_branch\${custom.git_user}$git_commit$git_state$git_status$nix_shell$cmd_duration$jobs$line_break$character";
+      format = "\${env_var.STARSHIP_IN_ZSH}\${env_var.STARSHIP_IN_NU}$directory$git_branch\${custom.git_user}$git_commit$git_state$git_status$nix_shell$cmd_duration$jobs$line_break$character";
 
       palettes.mine = {
         color_zsh = "#89b4fa";
@@ -84,14 +89,10 @@
         color_light = "#cdd6f4";
       };
 
-      custom.shell_zsh = {
-        command = "echo -n";
-        when = ''test "$STARSHIP_SHELL" = "zsh"'';
+      env_var.STARSHIP_IN_ZSH = {
         format = "[](fg:color_zsh)[  zsh ](bg:color_zsh fg:color_dark)[](fg:color_zsh bg:color_dir)";
       };
-      custom.shell_nu = {
-        command = "echo -n";
-        when = ''$env.STARSHIP_SHELL == "nu"'';
+      env_var.STARSHIP_IN_NU = {
         format = "[](fg:color_nu)[ 󰆍 nu ](bg:color_nu fg:color_dark)[](fg:color_nu bg:color_dir)";
       };
 
